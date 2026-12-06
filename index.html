@@ -5,13 +5,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="description"
-        content="ANTARES — конструкторское бюро в Санкт-Петербурге. Разработка конструкторской документации, проектирование металлоконструкций, 3D-моделирование.">
+        content="ANTARES - конструкторское бюро в Санкт-Петербурге. Разработка конструкторской документации, проектирование металлоконструкций, 3D-моделирование."
     <meta name="keywords"
         content="конструкторское бюро, проектирование, металлоконструкции, КМ, КМД, 3D моделирование, Санкт-Петербург">
-    <title>ANTARES — Конструкторское бюро | Проектирование в Санкт-Петербурге</title>
+    <title>ANTARES - Конструкторское бюро | Проектирование в Санкт-Петербурге</title>
     <link rel="stylesheet" href="css/style.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="icon" type="image/jpeg" href="images/logo.jpg">
+    <link rel="icon" type="image/png" href="images/favicon.png">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link
         href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&family=Roboto:wght@300;400;500&display=swap"
@@ -23,15 +23,15 @@
     <nav class="navbar" id="navbar">
         <div class="container">
             <div class="nav-wrapper">
-                <div class="logo">
-                    <img src="images/logo.jpg" alt="ANTARES" class="logo-img">
+                <a href="#hero" class="logo" aria-label="ANTARES — наверх">
+                    <img src="images/logo.png" alt="ANTARES" class="logo-img" onerror="this.style.display='none'">
                     <span class="logo-text">ANTARES</span>
-                </div>
+                </a>
                 <ul class="nav-menu" id="navMenu">
                     <li><a href="#about" class="nav-link">О компании</a></li>
                     <li><a href="#services" class="nav-link">Услуги</a></li>
                     <li><a href="#advantages" class="nav-link">Преимущества</a></li>
-                    <li><a href="#portfolio" class="nav-link">Проекты</a></li>
+                    <li><a href="portfolio.html" class="nav-link">Проекты</a></li>
                     <li><a href="#contacts" class="nav-link">Контакты</a></li>
                 </ul>
                 <div class="hamburger" id="hamburger">
@@ -49,9 +49,9 @@
         <div class="container">
             <div class="hero-content">
                 <div class="hero-logo">
-                    <img src="images/logo.jpg" alt="ANTARES" class="hero-logo-img">
+                    <img src="images/logo.png" alt="ANTARES" class="hero-logo-img">
                 </div>
-                <p class="hero-tag">// проектирование • КМ • КМД • 3D-моделирование</p>
+                <p class="hero-tag"> проектирование • КМ • КМД • 3D-моделирование</p>
                 <h1 class="hero-title">Конструкторское бюро </h1>
                 <p class="hero-subtitle">Разработка конструкторской документации любой сложности в Санкт-Петербурге</p>
                 <div class="hero-buttons">
@@ -64,11 +64,11 @@
                 </div>
             </div>
         </div>
-        <div class="scroll-indicator">
-            <div class="mouse">
-                <div class="wheel"></div>
-            </div>
-        </div>
+        <a href="#about" class="scroll-indicator" aria-label="Листать вниз">
+    <div class="mouse">
+        <div class="wheel"></div>
+    </div>
+</a>
     </section>
 
     <!-- About Section -->
@@ -81,7 +81,7 @@
             <div class="about-content">
                 <div class="about-text">
                     <p class="about-intro">
-                        <strong>ANTARES</strong> — конструкторское бюро, специализирующееся на разработке проектной
+                        <strong>ANTARES</strong> - конструкторское бюро, специализирующееся на разработке проектной
                         документации для металлоконструкций и инженерных систем.
                     </p>
                     <p>
@@ -135,58 +135,81 @@
                 <div class="service-card">
                     <div class="service-icon">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                            <path d="M3 21h18M5 21V7l8-4 8 4v14M8 21v-9a2 2 0 012-2h4a2 2 0 012 2v9" />
+                            <path d="M3 21h18M5 21V7l8-4 8 4v14M8 21v-9a2 2 0 012-2h4a2 2 0 012 2v9"/>
                         </svg>
                     </div>
                     <h3 class="service-title">Проектирование металлоконструкций</h3>
-                    <p class="service-desc">Разработка разделов КМ и КМД для строительных и промышленных объектов</p>
+                    <p class="service-desc">Полный цикл проектирования МК для строительных и промышленных объектов</p>
+                    <ul class="service-list">
+                        <li>Разработка стадии КМ</li>
+                        <li>Деталировка КМД</li>
+                        <li>Чертежи и спецификации МК</li>
+                        <li>Расчёты на прочность и устойчивость</li>
+                    </ul>
                     <div class="service-price">от 500 ₽/тонна</div>
-                    <a href="#contacts" class="service-link">Подробнее →</a>
+                    <a href="#contacts" class="service-link">Получить КП →</a>
                 </div>
-
+            
                 <div class="service-card">
                     <div class="service-icon">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                            <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
-                            <polyline points="14 2 14 8 20 8" />
-                            <line x1="16" y1="13" x2="8" y2="13" />
-                            <line x1="16" y1="17" x2="8" y2="17" />
-                            <polyline points="10 9 9 9 8 9" />
+                            <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/>
+                            <polyline points="14 2 14 8 20 8"/>
+                            <line x1="16" y1="13" x2="8" y2="13"/>
+                            <line x1="16" y1="17" x2="8" y2="17"/>
                         </svg>
                     </div>
                     <h3 class="service-title">Конструкторская документация</h3>
-                    <p class="service-desc">Выпуск рабочих чертежей, спецификаций, технических решений</p>
+                    <p class="service-desc">Рабочие чертежи деталей и узлов для производства по ГОСТ</p>
+                    <ul class="service-list">
+                        <li>Рабочие чертежи деталей</li>
+                        <li>Сборочные чертежи и спецификации</li>
+                        <li>Документация для токарно-фрезерных работ</li>
+                        <li>Технические требования и пояснительные записки</li>
+                    </ul>
                     <div class="service-price">от 15 000 ₽</div>
-                    <a href="#contacts" class="service-link">Подробнее →</a>
+                    <a href="#contacts" class="service-link">Получить КП →</a>
                 </div>
-
+            
                 <div class="service-card">
                     <div class="service-icon">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                            <path
-                                d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z" />
-                            <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
-                            <line x1="12" y1="22.08" x2="12" y2="12" />
+                            <path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/>
+                            <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
+                            <line x1="12" y1="22.08" x2="12" y2="12"/>
                         </svg>
                     </div>
-                    <h3 class="service-title">3D-моделирование</h3>
-                    <p class="service-desc">Создание трехмерных моделей, реверс-инжиниринг, визуализация</p>
+                    <h3 class="service-title">3D-моделирование и реверс-инжиниринг</h3>
+                    <p class="service-desc">Трёхмерные модели по чертежам, образцу или обмерам</p>
+                    <ul class="service-list">
+                        <li>3D-модели деталей и узлов</li>
+                        <li>Моделирование по чертежам</li>
+                        <li>Реверс-инжиниринг по образцу</li>
+                        <li>Визуализация и проверка коллизий</li>
+                    </ul>
                     <div class="service-price">от 20 000 ₽</div>
-                    <a href="#contacts" class="service-link">Подробнее →</a>
+                    <a href="#contacts" class="service-link">Получить КП →</a>
                 </div>
-
+            
                 <div class="service-card">
                     <div class="service-icon">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                            <path d="M12 2v20M2 12h20" />
-                            <circle cx="12" cy="12" r="10" />
+                            <path d="M12 2v20M2 12h20"/>
+                            <circle cx="12" cy="12" r="10"/>
                         </svg>
                     </div>
                     <h3 class="service-title">Инженерные системы</h3>
-                    <p class="service-desc">Проектирование инженерных коммуникаций и технологических решений</p>
+                    <p class="service-desc">Проектирование вентиляции и инженерных коммуникаций</p>
+                    <ul class="service-list">
+                        <li>Приточная и вытяжная вентиляция</li>
+                        <li>Промышленные вентсистемы</li>
+                        <li>Трассировка и подбор оборудования</li>
+                        <li>Полный комплект документации</li>
+                    </ul>
                     <div class="service-price">по запросу</div>
-                    <a href="#contacts" class="service-link">Подробнее →</a>
+                    <a href="#contacts" class="service-link">Получить КП →</a>
                 </div>
+            </div>
             </div>
         </div>
     </section>
@@ -200,22 +223,22 @@
             </div>
             <div class="advantages-grid">
                 <div class="advantage-item">
-                    <div class="advantage-number">01</div>
+                    <div class="advantage-number"></div>
                     <h3 class="advantage-title">Опытные инженеры</h3>
                     <p class="advantage-desc">Команда профессионалов с профильным образованием и многолетним опытом</p>
                 </div>
                 <div class="advantage-item">
-                    <div class="advantage-number">02</div>
+                    <div class="advantage-number"></div>
                     <h3 class="advantage-title">Современное ПО</h3>
                     <p class="advantage-desc">Работаем в актуальных версиях AutoCAD, SolidWorks, Revit, Компас-3D</p>
                 </div>
                 <div class="advantage-item">
-                    <div class="advantage-number">03</div>
+                    <div class="advantage-number"></div>
                     <h3 class="advantage-title">Сжатые сроки</h3>
                     <p class="advantage-desc">Оперативное выполнение проектов без потери качества</p>
                 </div>
                 <div class="advantage-item">
-                    <div class="advantage-number">04</div>
+                    <div class="advantage-number"></div>
                     <h3 class="advantage-title">Гибкие цены</h3>
                     <p class="advantage-desc">Индивидуальный подход к каждому проекту и прозрачное ценообразование</p>
                 </div>
@@ -223,29 +246,7 @@
         </div>
     </section>
 
-    <!-- Portfolio Section -->
-    <section class="portfolio" id="portfolio">
-        <div class="container">
-            <div class="section-header">
-                <h2 class="section-title">Наши проекты</h2>
-                <div class="section-line"></div>
-            </div>
-            <div class="portfolio-placeholder">
-                <div class="placeholder-content">
-                    <svg class="placeholder-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor"
-                        stroke-width="1">
-                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-                        <circle cx="8.5" cy="8.5" r="1.5" />
-                        <polyline points="21 15 16 10 5 21" />
-                    </svg>
-                    <h3>Портфолио в разработке</h3>
-                    <p>В портфолио представлены реализованные проекты различной сложности.<br>Для просмотра примеров
-                        работ свяжитесь с нами.</p>
-                    <a href="https://vk.com/antareskb" target="_blank" class="btn btn-outline">Наша группа ВКонтакте</a>
-                </div>
-            </div>
-        </div>
-    </section>
+    
 
     <!-- Software Section -->
     <section class="software">
@@ -261,15 +262,11 @@
                 <div class="software-item">
                     <div class="software-logo">SolidWorks</div>
                 </div>
-                <div class="software-item">
-                    <div class="software-logo">Revit</div>
-                </div>
+                
                 <div class="software-item">
                     <div class="software-logo">Компас-3D</div>
                 </div>
-                <div class="software-item">
-                    <div class="software-logo">Tekla</div>
-                </div>
+                
             </div>
         </div>
     </section>
@@ -355,7 +352,7 @@
                 <div class="footer-links">
                     <a href="#about">О компании</a>
                     <a href="#services">Услуги</a>
-                    <a href="#portfolio">Проекты</a>
+                    <li><a href="portfolio.html" class="nav-link">Проекты</a></li>
                     <a href="#contacts">Контакты</a>
                 </div>
                 <div class="footer-social">
