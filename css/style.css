@@ -1678,3 +1678,77 @@ body.lb-lock { overflow: hidden; }
     border-radius: 3px;
     pointer-events: none;
 }
+
+/* ===== СЕТКА ФОТО В "О КОМПАНИИ" (3 В РЯД) ===== */
+.about-gallery {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    height: 100%;
+    min-height: 400px;
+}
+
+.about-photo {
+    position: relative;
+    overflow: hidden;
+    border-radius: 8px;
+    border: 1px solid var(--color-border);
+    background: var(--color-primary);
+}
+
+.about-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.5s ease;
+}
+
+.about-photo:hover img {
+    transform: scale(1.05);
+}
+
+.about-caption {
+    position: absolute;
+    left: 12px;
+    bottom: 12px;
+    font-family: 'Courier New', monospace;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: #fff;
+    background: rgba(0, 0, 0, 0.6);
+    padding: 4px 10px;
+    border-radius: 3px;
+    backdrop-filter: blur(4px);
+}
+
+@media (max-width: 900px) {
+    .about-gallery {
+        grid-template-columns: 1fr 1fr;
+        min-height: 320px;
+    }
+}
+
+@media (max-width: 560px) {
+    .about-gallery {
+        grid-template-columns: 1fr;
+        min-height: 240px;
+    }
+    .about-photo {
+        min-height: 200px;
+    }
+}
+
+/* Фиксированные размеры логотипа — чтобы Safari не схлопывал до загрузки */
+.logo-img {
+    width: 40px;
+    height: 40px;
+    object-fit: contain;
+    display: block;
+}
+
+.hero-logo-img {
+    width: auto;
+    height: 180px;
+    display: block;
+}
