@@ -421,3 +421,167 @@ if (scrollIndicator) {
         touchX = null;
     }, { passive: true });
 })();
+
+// ===== ЗУМ И ПАНОРАМА В ПРОСМОТРЕ =====
+(function () {
+    'use strict';
+    var overlay = document.querySelector('.lb');
+    var stage = document.querySelector('.lb__stage');
+    var img = document.querySelector('.lb__img');
+    if (!overlay || !stage || !img) return;
+
+    var bar = document.createElement('div');
+    bar.className = 'lb__zoombar';
+    bar.innerHTML =
+        '<button class="lb__zbtn" type="button" data-z="out" aria-label="Уменьшить">−</button>' +
+        '<span class="lb__zlabel">100%</span>' +
+        '<button class="lb__zbtn" type="button" data-z="in" aria-label="Увеличить">+</button>' +
+        '<button class="lb__zbtn" type="button" data-z="fit" aria-label="Вписать в лист">⤢</button>';
+    stage.appendChild(bar);
+    var label = bar.querySelector('.lb__zlabel');
+
+    var scale = 1, tx = 0, ty = 0;
+    var dragging = false, sx = 0, sy = 0, ox = 0, oy = 0;
+
+    function clampPan() {
+        var mx = Math.max(0, (img.offsetWidth * scale - img.offsetWidth) / 2 + 40);
+        var my = Math.max(0, (img.offsetHeight * scale - img.offsetHeight) / 2 + 40);
+        tx = Math.min(mx, Math.max(-mx, tx));
+        ty = Math.min(my, Math.max(-my, ty));
+    }
+
+    function apply() {
+        img.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + scale + ')';
+        img.classList.toggle('is-zoomed', scale > 1);
+        label.textContent = Math.round(scale * 100) + '%';
+        bar.hidden = img.hidden;
+    }
+
+    function setScale(s) {
+        scale = Math.min(6, Math.max(1, s));
+        if (scale === 1) { tx = 0; ty = 0; }
+        clampPan();
+        apply();
+    }
+
+    function reset() {
+        scale = 1; tx = 0; ty = 0;
+        img.classList.remove('is-instant', 'is-dragging');
+        apply();
+    }
+
+    bar.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-z]');
+        if (!b) return;
+        e.stopPropagation();
+        img.classList.remove('is-instant');
+        var z = b.getAttribute('data-z');
+        if (z === 'in') setScale(scale * 1.4);
+        else if (z === 'out') setScale(scale / 1.4);
+        else reset();
+    });
+
+    stage.addEventListener('wheel', function (e) {
+        if (img.hidden) return;
+        e.preventDefault();
+        e.stopPropagation();
+        img.classList.add('is-instant');
+        setScale(scale * (e.deltaY < 0 ? 1.15 : 1 / 1.15));
+    }, { passive: false });
+
+    img.addEventListener('dblclick', function (e) {
+        e.stopPropagation();
+        img.classList.remove('is-instant');
+        if (scale > 1) reset(); else setScale(2.5);
+    });
+
+    stage.addEventListener('pointerdown', function (e) {
+        if (img.hidden || scale <= 1 || e.target.closest('.lb__zoombar')) return;
+        dragging = true;
+        sx = e.clientX; sy = e.clientY; ox = tx; oy = ty;
+        img.classList.add('is-dragging', 'is-instant');
+        if (stage.setPointerCapture) stage.setPointerCapture(e.pointerId);
+    });
+    stage.addEventListener('pointermove', function (e) {
+        if (!dragging) return;
+        tx = ox + (e.clientX - sx);
+        ty = oy + (e.clientY - sy);
+        clampPan();
+        apply();
+    });
+    function endDrag() { dragging = false; img.classList.remove('is-dragging'); }
+    stage.addEventListener('pointerup', endDrag);
+    stage.addEventListener('pointercancel', endDrag);
+
+    function guard(e) { if (scale > 1) e.stopPropagation(); }
+    img.addEventListener('touchstart', guard, { capture: true, passive: true });
+    img.addEventListener('touchend', guard, { capture: true, passive: true });
+
+    document.addEventListener('keydown', function (e) {
+        if (overlay.hidden || img.hidden) return;
+        if (e.key === '+' || e.key === '=') { img.classList.remove('is-instant'); setScale(scale * 1.4); }
+        else if (e.key === '-' || e.key === '_') { img.classList.remove('is-instant'); setScale(scale / 1.4); }
+        else if (e.key === '0') reset();
+    });
+
+    new MutationObserver(reset).observe(img, { attributes: true, attributeFilter: ['src', 'hidden'] });
+
+    apply();
+})();
+
+// ===== СПЕЦИФИКАЦИЯ И ДЕЙСТВИЯ В ПОДПИСИ ПРОСМОТРА =====
+(function () {
+    'use strict';
+    var caption = document.querySelector('.lb__caption');
+    var titleEl = document.querySelector('.lb__title');
+    var numEl = document.querySelector('.lb__num');
+    if (!caption || !titleEl || !numEl) return;
+    var cards = [].slice.call(document.querySelectorAll('.portfolio-card'));
+
+    function sync() {
+        var num = (numEl.textContent || '').replace('ПРОЕКТ', '').trim();
+        var card = null;
+        for (var i = 0; i < cards.length; i++) {
+            var n = cards[i].querySelector('.portfolio-num');
+            if (n && n.textContent.trim() === num) { card = cards[i]; break; }
+        }
+        var old = caption.querySelector('.lb__extra');
+        if (old) old.remove();
+        if (!card) return;
+
+        var wrap = document.createElement('div');
+        wrap.className = 'lb__extra';
+
+        var specs = card.querySelector('.portfolio-specs');
+        if (specs && specs.textContent.trim()) {
+            var sp = document.createElement('p');
+            sp.className = 'lb__specs';
+            sp.textContent = specs.textContent.trim();
+            wrap.appendChild(sp);
+        }
+
+        var actions = document.createElement('div');
+        actions.className = 'lb__actions';
+        var v = card.querySelector('[data-video-file], [data-video]');
+        if (v) {
+            var a = document.createElement('a');
+            a.className = 'lb__cta';
+            a.href = v.getAttribute('href');
+            a.target = '_blank';
+            a.rel = 'noopener';
+            a.textContent = 'Смотреть видео ↗';
+            actions.appendChild(a);
+        }
+        var k = document.createElement('a');
+        k.className = 'lb__cta lb__cta--primary';
+        k.href = 'index.html#contacts';
+        k.textContent = 'Запросить КП →';
+        actions.appendChild(k);
+        wrap.appendChild(actions);
+
+        caption.appendChild(wrap);
+    }
+
+    new MutationObserver(sync).observe(titleEl, { childList: true, characterData: true, subtree: true });
+    sync();
+})();
