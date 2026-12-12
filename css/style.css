@@ -1827,7 +1827,7 @@ body.lb-lock { overflow: hidden; }
 @media (max-width: 640px) {
     .lb .lb__sheet { width: calc(100vw - 24px); height: calc(100vh - 24px); }
     .lb .lb__caption { max-height: 34vh; }
-    .lb__zoombar { top: 8px; right: 8px; }
+    
 }
 
 /* ===== МИНИАТЮРЫ: ТОЛЬКО НАЗВАНИЕ И ТЕГИ ===== */
@@ -1896,3 +1896,132 @@ body.lb-lock { overflow: hidden; }
 }
 
 body { overflow-x: hidden; }
+
+
+/* ===== ЕДИНЫЙ СТИЛЬ ССЫЛОК ФУТЕРА ===== */
+.footer .footer-links a,
+.footer .footer-links a.nav-link {
+    text-transform: none;
+    letter-spacing: 0.5px;
+    font-family: 'Montserrat', sans-serif;
+    font-weight: 600;
+    font-size: 16px;
+    color: var(--color-text, #ffffff);
+}
+
+.footer .footer-links a::before,
+.footer .footer-links a::after {
+    content: none;
+}
+
+.footer .footer-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 14px 32px;
+}
+
+.footer .footer-links a:hover {
+    color: var(--color-accent, #c0c0c0);
+}
+
+/* ===== ЕДИНАЯ ПАНЕЛЬ УПРАВЛЕНИЯ ПРОСМОТРА ===== */
+.lb__head {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 12px;
+    background: #eef0f2;
+    border-bottom: 1px solid #d8dce1;
+}
+
+.lb__head .lb__kind {
+    position: static;
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.lb__tools {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-left: auto;
+    flex: 0 0 auto;
+}
+
+.lb__head .lb__zoombar { position: static; top: auto; bottom: auto; right: auto; }
+.lb__head .lb__close { position: static; top: auto; right: auto; width: 40px; height: 40px; }
+
+.lb__stage .lb__prev,
+.lb__stage .lb__next {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 44px;
+    height: 44px;
+    z-index: 3;
+}
+.lb__stage .lb__prev { left: 10px; right: auto; }
+.lb__stage .lb__next { right: 10px; left: auto; }
+
+@media (max-width: 640px) {
+    .lb__head { gap: 6px; padding: 8px; }
+    .lb__head .lb__zbtn { width: 32px; height: 32px; }
+    .lb__head .lb__zlabel { min-width: 44px; padding: 8px 4px; font-size: 10px; }
+    .lb__head .lb__close { width: 36px; height: 36px; }
+    .lb__stage .lb__prev,
+    .lb__stage .lb__next { width: 38px; height: 38px; }
+    .lb__stage .lb__prev { left: 6px; }
+    .lb__stage .lb__next { right: 6px; }
+}
+
+/* ===== КНОПКИ В ПОДПИСИ ПРОСМОТРА ===== */
+.portfolio-grid .portfolio-card .portfolio-video { display: none; }
+
+.lb__extra { margin-top: 14px; display: flex; flex-direction: column; gap: 12px; }
+
+.lb__actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+.lb__cta {
+    font-family: 'Courier New', monospace;
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: #c0c0c0;
+    border: 1px solid #3a4148;
+    padding: 7px 12px;
+    border-radius: 3px;
+    transition: border-color .2s, background .2s, color .2s;
+}
+.lb__cta:hover { border-color: #c0c0c0; background: rgba(192, 192, 192, .08); color: #ffffff; }
+.lb__cta--primary { background: #c0c0c0; border-color: #c0c0c0; color: #1a1a1a; }
+.lb__cta--primary:hover { background: #ffffff; color: #000000; }
+.lb__cta--video { border-color: rgba(249, 115, 22, .55); color: #f97316; background: rgba(249, 115, 22, .10); }
+.lb__cta--video:hover { border-color: #f97316; background: rgba(249, 115, 22, .18); color: #ffb26b; }
+
+.lb__specs {
+    margin: 0;
+    padding: 8px 12px;
+    border-left: 2px solid #c0c0c0;
+    background: rgba(148, 163, 184, .08);
+    font-family: 'Courier New', monospace;
+    font-size: 12px;
+    letter-spacing: .5px;
+    line-height: 1.6;
+    color: #9aa3ad;
+}
+
+/* ===== СТАТУС ФОРМЫ КОНТАКТОВ ===== */
+.form-status {
+    min-height: 20px;
+    margin: 10px 0 0;
+    font-size: 14px;
+    text-align: center;
+    transition: color .2s;
+}
+.form-status.ok { color: #4ade80; }
+.form-status.err { color: #f87171; }
