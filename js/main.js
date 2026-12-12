@@ -706,34 +706,26 @@ if (scrollIndicator) {
 })();
 
 
-// ===== ФОРМА КОНТАКТОВ: ОТПРАВКА НА ПОЧТУ =====
+// ===== ФОРМА КОНТАКТОВ: ОТПРАВКА НА ПОЧТУ (ПРИОРИТЕТНАЯ) =====
 (function () {
     'use strict';
     var WEB3FORMS_KEY = 'baa6cb7d-a8a8-459a-a4f6-75a39de83504';
-
-    var form = document.getElementById('contactForm');
-    if (!form) return;
-
-    // Сбрасываем старые демо-обработчики формы: заменяем узел на копию без слушателей
-    var fresh = form.cloneNode(true);
-    form.parentNode.replaceChild(fresh, form);
-    form = fresh;
-
-    var btn = form.querySelector('button[type="submit"]');
-    var status = document.getElementById('contactStatus');
-    var originalText = btn ? btn.textContent : '';
+    var busy = false;
 
     function setStatus(text, kind) {
-        status.textContent = text;
-        status.className = 'form-status' + (kind ? ' ' + kind : '');
+        var s = document.getElementById('contactStatus');
+        if (!s) return;
+        s.textContent = text;
+        s.className = 'form-status' + (kind ? ' ' + kind : '');
     }
 
-    form.addEventListener('submit', function (e) {
-        e.preventDefault();
+    function process(form) {
+        if (busy) return;
         if (!form.checkValidity()) { form.reportValidity(); return; }
-
-        btn.disabled = true;
-        btn.textContent = 'Отправляем…';
+        var btn = form.querySelector('button[type="submit"]');
+        var original = btn ? btn.textContent : '';
+        busy = true;
+        if (btn) { btn.disabled = true; btn.textContent = 'Отправляем…'; }
         setStatus('', '');
 
         var fd = new FormData(form);
@@ -760,8 +752,27 @@ if (scrollIndicator) {
             setStatus('Ошибка сети. Проверьте подключение или напишите нам в ВК.', 'err');
         })
         .then(function () {
-            btn.disabled = false;
-            btn.textContent = originalText;
+            busy = false;
+            if (btn) { btn.disabled = false; btn.textContent = original; }
         });
-    });
+    }
+
+    // Перехватываем клик и submit раньше любых старых обработчиков
+    document.addEventListener('click', function (e) {
+        var t = e.target;
+        if (!t || !t.closest) return;
+        var b = t.closest('#contactForm button[type="submit"]');
+        if (!b) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        var f = document.getElementById('contactForm');
+        if (f) process(f);
+    }, true);
+
+    document.addEventListener('submit', function (e) {
+        if (!e.target || e.target.id !== 'contactForm') return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        process(e.target);
+    }, true);
 })();
