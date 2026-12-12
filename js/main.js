@@ -422,7 +422,7 @@ if (scrollIndicator) {
     }, { passive: true });
 })();
 
-// ===== ЗУМ И ПАНОРАМА В ПРОСМОТРЕ =====
+// ===== ЗУМ, ПАНОРАМА И PINCH В ПРОСМОТРЕ =====
 (function () {
     'use strict';
     var overlay = document.querySelector('.lb');
@@ -430,18 +430,22 @@ if (scrollIndicator) {
     var img = document.querySelector('.lb__img');
     if (!overlay || !stage || !img) return;
 
-    var bar = document.createElement('div');
-    bar.className = 'lb__zoombar';
-    bar.innerHTML =
-        '<button class="lb__zbtn" type="button" data-z="out" aria-label="Уменьшить">−</button>' +
-        '<span class="lb__zlabel">100%</span>' +
-        '<button class="lb__zbtn" type="button" data-z="in" aria-label="Увеличить">+</button>' +
-        '<button class="lb__zbtn" type="button" data-z="fit" aria-label="Вписать в лист">⤢</button>';
-    stage.appendChild(bar);
+    var bar = stage.querySelector('.lb__zoombar');
+    if (!bar) {
+        bar = document.createElement('div');
+        bar.className = 'lb__zoombar';
+        bar.innerHTML =
+            '<button class="lb__zbtn" type="button" data-z="out" aria-label="Уменьшить">−</button>' +
+            '<span class="lb__zlabel">100%</span>' +
+            '<button class="lb__zbtn" type="button" data-z="in" aria-label="Увеличить">+</button>' +
+            '<button class="lb__zbtn" type="button" data-z="fit" aria-label="Вписать в лист">⤢</button>';
+        stage.appendChild(bar);
+    }
     var label = bar.querySelector('.lb__zlabel');
 
     var scale = 1, tx = 0, ty = 0;
     var dragging = false, sx = 0, sy = 0, ox = 0, oy = 0;
+    var pointers = {}, pointerCount = 0, pinchDist = 0, pinchMid = null;
 
     function clampPan() {
         var mx = Math.max(0, (img.offsetWidth * scale - img.offsetWidth) / 2 + 40);
@@ -466,9 +470,15 @@ if (scrollIndicator) {
 
     function reset() {
         scale = 1; tx = 0; ty = 0;
+        dragging = false;
+        pinchDist = 0; pinchMid = null;
         img.classList.remove('is-instant', 'is-dragging');
         apply();
     }
+
+    function list() { var a = []; for (var k in pointers) a.push(pointers[k]); return a; }
+    function dist2(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+    function mid2(a, b) { return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; }
 
     bar.addEventListener('click', function (e) {
         var b = e.target.closest('[data-z]');
@@ -496,26 +506,75 @@ if (scrollIndicator) {
     });
 
     stage.addEventListener('pointerdown', function (e) {
-        if (img.hidden || scale <= 1 || e.target.closest('.lb__zoombar')) return;
-        dragging = true;
-        sx = e.clientX; sy = e.clientY; ox = tx; oy = ty;
-        img.classList.add('is-dragging', 'is-instant');
-        if (stage.setPointerCapture) stage.setPointerCapture(e.pointerId);
+        if (img.hidden || e.target.closest('.lb__zoombar')) return;
+        pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+        pointerCount++;
+        if (pointerCount === 1) {
+            if (scale <= 1) return;
+            dragging = true;
+            sx = e.clientX; sy = e.clientY; ox = tx; oy = ty;
+            img.classList.add('is-dragging', 'is-instant');
+        } else if (pointerCount === 2) {
+            dragging = false;
+            img.classList.remove('is-dragging');
+            img.classList.add('is-instant');
+            var p = list();
+            pinchDist = dist2(p[0], p[1]);
+            pinchMid = mid2(p[0], p[1]);
+        }
+        if (stage.setPointerCapture) { try { stage.setPointerCapture(e.pointerId); } catch (err) {} }
     });
-    stage.addEventListener('pointermove', function (e) {
-        if (!dragging) return;
-        tx = ox + (e.clientX - sx);
-        ty = oy + (e.clientY - sy);
-        clampPan();
-        apply();
-    });
-    function endDrag() { dragging = false; img.classList.remove('is-dragging'); }
-    stage.addEventListener('pointerup', endDrag);
-    stage.addEventListener('pointercancel', endDrag);
 
-    function guard(e) { if (scale > 1) e.stopPropagation(); }
+    stage.addEventListener('pointermove', function (e) {
+        if (!pointers[e.pointerId]) return;
+        pointers[e.pointerId].x = e.clientX;
+        pointers[e.pointerId].y = e.clientY;
+        if (pointerCount === 2) {
+            var p = list();
+            var d = dist2(p[0], p[1]);
+            var m = mid2(p[0], p[1]);
+            if (pinchDist > 0 && pinchMid) {
+                setScale(scale * (d / pinchDist));
+                tx += m.x - pinchMid.x;
+                ty += m.y - pinchMid.y;
+                clampPan();
+                apply();
+            }
+            pinchDist = d;
+            pinchMid = m;
+        } else if (dragging && pointerCount === 1) {
+            tx = ox + (e.clientX - sx);
+            ty = oy + (e.clientY - sy);
+            clampPan();
+            apply();
+        }
+    });
+
+    function release(e) {
+        if (!pointers[e.pointerId]) return;
+        delete pointers[e.pointerId];
+        pointerCount = Math.max(0, pointerCount - 1);
+        if (pointerCount < 2) { pinchDist = 0; pinchMid = null; }
+        if (pointerCount === 1) {
+            var p = list()[0];
+            dragging = scale > 1;
+            sx = p.x; sy = p.y; ox = tx; oy = ty;
+        }
+        if (pointerCount === 0) {
+            dragging = false;
+            img.classList.remove('is-dragging');
+        }
+    }
+    stage.addEventListener('pointerup', release);
+    stage.addEventListener('pointercancel', release);
+
+    function guard(e) { if (scale > 1 || pointerCount > 1) e.stopPropagation(); }
     img.addEventListener('touchstart', guard, { capture: true, passive: true });
     img.addEventListener('touchend', guard, { capture: true, passive: true });
+
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (t) {
+        stage.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false });
+    });
 
     document.addEventListener('keydown', function (e) {
         if (overlay.hidden || img.hidden) return;
@@ -529,59 +588,174 @@ if (scrollIndicator) {
     apply();
 })();
 
-// ===== СПЕЦИФИКАЦИЯ И ДЕЙСТВИЯ В ПОДПИСИ ПРОСМОТРА =====
+
+
+// ===== СБОРКА ПАНЕЛИ УПРАВЛЕНИЯ ПРОСМОТРА =====
 (function () {
     'use strict';
-    var caption = document.querySelector('.lb__caption');
-    var titleEl = document.querySelector('.lb__title');
-    var numEl = document.querySelector('.lb__num');
-    if (!caption || !titleEl || !numEl) return;
-    var cards = [].slice.call(document.querySelectorAll('.portfolio-card'));
+    var sheet = document.querySelector('.lb__sheet');
+    var stage = document.querySelector('.lb__stage');
+    var kind = document.querySelector('.lb__kind');
+    var zoom = document.querySelector('.lb__zoombar');
+    var close = document.querySelector('.lb__close');
+    var prev = document.querySelector('.lb__prev');
+    var next = document.querySelector('.lb__next');
+    if (!sheet || !stage || !close || !prev || !next) return;
 
-    function sync() {
-        var num = (numEl.textContent || '').replace('ПРОЕКТ', '').trim();
-        var card = null;
-        for (var i = 0; i < cards.length; i++) {
-            var n = cards[i].querySelector('.portfolio-num');
-            if (n && n.textContent.trim() === num) { card = cards[i]; break; }
+    var head = document.createElement('div');
+    head.className = 'lb__head';
+    var tools = document.createElement('div');
+    tools.className = 'lb__tools';
+    sheet.insertBefore(head, sheet.firstChild);
+    if (kind) head.appendChild(kind);
+    head.appendChild(tools);
+    if (zoom) tools.appendChild(zoom);
+    tools.appendChild(close);
+    stage.appendChild(prev);
+    stage.appendChild(next);
+})();
+
+// ===== ПОДПИСЬ ПРОСМОТРА: ВИДЕО И СПЕЦИФИКАЦИЯ =====
+(function () {
+    'use strict';
+    if (window.__lbCaptionV5) return;
+    window.__lbCaptionV5 = true;
+
+    function videoLinkOf(card) {
+        var marked = card.querySelector('[data-vk]');
+        if (marked && marked.getAttribute('href')) return marked;
+        var links = card.querySelectorAll('a.portfolio-video[href]');
+        for (var i = 0; i < links.length; i++) {
+            var href = links[i].getAttribute('href') || '';
+            if (/^https?:\/\/(www\.)?(vk\.com|vk\.ru|vkvideo\.ru)\//i.test(href) && /video/i.test(href)) {
+                return links[i];
+            }
         }
-        var old = caption.querySelector('.lb__extra');
-        if (old) old.remove();
+        return null;
+    }
+
+    function currentCard() {
+        var cards = [].slice.call(document.querySelectorAll('.portfolio-card'));
+        var img = document.querySelector('.lb__img');
+        if (img && img.getAttribute('src')) {
+            var src = img.getAttribute('src');
+            for (var i = 0; i < cards.length; i++) {
+                var imgs = cards[i].querySelectorAll('.portfolio-img img');
+                for (var j = 0; j < imgs.length; j++) {
+                    if (imgs[j].getAttribute('src') === src) return cards[i];
+                }
+            }
+        }
+        var numEl = document.querySelector('.lb__num');
+        var n = parseInt((numEl ? numEl.textContent : '').replace(/\D/g, ''), 10);
+        var mc = cards.filter(function (c) { return c.querySelector('.portfolio-img img'); });
+        if (n >= 1 && n <= mc.length) return mc[n - 1];
+        return null;
+    }
+
+    function build() {
+        var overlay = document.querySelector('.lb');
+        var caption = document.querySelector('.lb__caption');
+        var titleEl = document.querySelector('.lb__title');
+        if (!overlay || overlay.hidden || !caption || !titleEl) return;
+        var card = currentCard();
         if (!card) return;
+        var h4 = card.querySelector('h4');
+        var key = h4 ? h4.textContent.trim() : '';
+        var extra = caption.querySelector('.lb__extra');
+        if (extra && extra.getAttribute('data-key') === key) return;
+        if (extra) extra.remove();
+
+        var vk = videoLinkOf(card);
+        var specs = card.querySelector('.portfolio-specs');
+        var specsText = specs ? specs.textContent.trim() : '';
+        if (!vk && !specsText) return;
 
         var wrap = document.createElement('div');
         wrap.className = 'lb__extra';
+        wrap.setAttribute('data-key', key);
 
-        var specs = card.querySelector('.portfolio-specs');
-        if (specs && specs.textContent.trim()) {
+        if (vk) {
+            var actions = document.createElement('div');
+            actions.className = 'lb__actions';
+            var a = document.createElement('a');
+            a.className = 'lb__cta lb__cta--video';
+            a.href = vk.getAttribute('href');
+            a.target = '_blank';
+            a.rel = 'noopener';
+            a.textContent = 'Смотреть видео в ВК ↗';
+            actions.appendChild(a);
+            wrap.appendChild(actions);
+        }
+
+        if (specsText) {
             var sp = document.createElement('p');
             sp.className = 'lb__specs';
-            sp.textContent = specs.textContent.trim();
+            sp.textContent = specsText;
             wrap.appendChild(sp);
         }
 
-        var actions = document.createElement('div');
-        actions.className = 'lb__actions';
-        var v = card.querySelector('[data-video-file], [data-video]');
-        if (v) {
-            var a = document.createElement('a');
-            a.className = 'lb__cta';
-            a.href = v.getAttribute('href');
-            a.target = '_blank';
-            a.rel = 'noopener';
-            a.textContent = 'Смотреть видео ↗';
-            actions.appendChild(a);
-        }
-        var k = document.createElement('a');
-        k.className = 'lb__cta lb__cta--primary';
-        k.href = 'index.html#contacts';
-        k.textContent = 'Запросить КП →';
-        actions.appendChild(k);
-        wrap.appendChild(actions);
-
-        caption.appendChild(wrap);
+        caption.insertBefore(wrap, titleEl.nextSibling);
     }
 
-    new MutationObserver(sync).observe(titleEl, { childList: true, characterData: true, subtree: true });
-    sync();
+    setInterval(build, 200);
+    document.addEventListener('click', function () {
+        setTimeout(build, 60);
+        setTimeout(build, 260);
+    }, true);
+})();
+
+
+// ===== ФОРМА КОНТАКТОВ: ОТПРАВКА НА ПОЧТУ =====
+(function () {
+    'use strict';
+    var WEB3FORMS_KEY = 'baa6cb7d-a8a8-459a-a4f6-75a39de83504';
+
+    var form = document.getElementById('contactForm');
+    if (!form) return;
+    var btn = form.querySelector('button[type="submit"]');
+    var status = document.getElementById('contactStatus');
+    var originalText = btn ? btn.textContent : '';
+
+    function setStatus(text, kind) {
+        status.textContent = text;
+        status.className = 'form-status' + (kind ? ' ' + kind : '');
+    }
+
+    form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (!form.checkValidity()) { form.reportValidity(); return; }
+
+        btn.disabled = true;
+        btn.textContent = 'Отправляем…';
+        setStatus('', '');
+
+        var fd = new FormData(form);
+        fd.append('access_key', WEB3FORMS_KEY);
+        fd.append('subject', 'Заявка с сайта ANTARES');
+        fd.append('from_name', 'Сайт ANTARES');
+        fd.append('bot', '');
+
+        fetch('https://api.web3forms.com/submit', {
+            method: 'POST',
+            body: fd,
+            headers: { 'Accept': 'application/json' }
+        })
+        .then(function (r) { return r.json(); })
+        .then(function (j) {
+            if (j.success) {
+                setStatus('Заявка отправлена! Ответим в течение рабочего дня.', 'ok');
+                form.reset();
+            } else {
+                setStatus('Не удалось отправить. Напишите нам в ВК — контакты выше.', 'err');
+            }
+        })
+        .catch(function () {
+            setStatus('Ошибка сети. Проверьте подключение или напишите нам в ВК.', 'err');
+        })
+        .then(function () {
+            btn.disabled = false;
+            btn.textContent = originalText;
+        });
+    });
 })();
