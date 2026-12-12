@@ -713,6 +713,12 @@ if (scrollIndicator) {
 
     var form = document.getElementById('contactForm');
     if (!form) return;
+
+    // Сбрасываем старые демо-обработчики формы: заменяем узел на копию без слушателей
+    var fresh = form.cloneNode(true);
+    form.parentNode.replaceChild(fresh, form);
+    form = fresh;
+
     var btn = form.querySelector('button[type="submit"]');
     var status = document.getElementById('contactStatus');
     var originalText = btn ? btn.textContent : '';
