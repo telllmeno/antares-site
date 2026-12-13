@@ -422,217 +422,192 @@ if (scrollIndicator) {
     }, { passive: true });
 })();
 
-// ===== ПАНЕЛЬ УПРАВЛЕНИЯ ПРОСМОТРОМ V3: ЗУМ, PINCH, СБОРКА =====
+// ===== ПАНЕЛЬ УПРАВЛЕНИЯ ПРОСМОТРОМ: ЗУМ, PINCH, СБОРКА =====
 (function () {
     'use strict';
-    if (window.__lbControlsV3) return;
-    window.__lbControlsV3 = true;
+    if (window.__lbControlsV2) return;
+    window.__lbControlsV2 = true;
 
-    function injectCss() {
-        if (document.getElementById('lbControlsCss')) return;
-        var s = document.createElement('style');
-        s.id = 'lbControlsCss';
-        s.textContent =
-            '.lb__head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;background:#14171a;border-bottom:1px solid #2a2f36;}' +
-            '.lb__tools{display:flex;align-items:center;gap:8px;}' +
-            '.lb__zoombar{position:static;display:flex;align-items:center;gap:6px;background:transparent;border:0;padding:0;}' +
-            '.lb__zbtn{width:38px;height:38px;border:1px solid #3a4148;border-radius:8px;background:#101214;color:#c0c0c0;font-size:16px;line-height:1;cursor:pointer;}' +
-            '.lb__zlabel{min-width:46px;text-align:center;font-family:"Courier New",monospace;font-size:11px;color:#9aa3ad;}' +
-            '.lb__close{position:static;width:38px;height:38px;border:1px solid #3a4148;border-radius:8px;background:#101214;color:#c0c0c0;font-size:16px;line-height:1;cursor:pointer;}';
-        document.head.appendChild(s);
+    var overlay = document.querySelector('.lb');
+    var sheet = document.querySelector('.lb__sheet');
+    var stage = document.querySelector('.lb__stage');
+    var img = document.querySelector('.lb__img');
+    if (!overlay || !sheet || !stage || !img) return;
+
+    var bar = document.querySelector('.lb__zoombar');
+    if (!bar) {
+        bar = document.createElement('div');
+        bar.className = 'lb__zoombar';
+        bar.innerHTML =
+            '<button class="lb__zbtn" type="button" data-z="out" aria-label="Уменьшить">−</button>' +
+            '<span class="lb__zlabel">100%</span>' +
+            '<button class="lb__zbtn" type="button" data-z="in" aria-label="Увеличить">+</button>' +
+            '<button class="lb__zbtn" type="button" data-z="fit" aria-label="Вписать в лист">⤢</button>';
     }
+    var label = bar.querySelector('.lb__zlabel');
 
-    var tries = 0;
-    function boot() {
-        var overlay = document.querySelector('.lb');
-        var sheet = document.querySelector('.lb__sheet');
-        var stage = document.querySelector('.lb__stage');
-        var img = document.querySelector('.lb__img');
-        if (!overlay || !sheet || !stage || !img) {
-            if (tries++ < 40) setTimeout(boot, 250);
-            return;
-        }
-        injectCss();
+    var head = sheet.querySelector('.lb__head');
+    if (!head) {
+        head = document.createElement('div');
+        head.className = 'lb__head';
+        sheet.insertBefore(head, sheet.firstChild);
+    }
+    var tools = head.querySelector('.lb__tools');
+    if (!tools) {
+        tools = document.createElement('div');
+        tools.className = 'lb__tools';
+        head.appendChild(tools);
+    }
+    var kind = document.querySelector('.lb__kind');
+    if (kind && kind.parentNode !== head) head.insertBefore(kind, tools);
+    if (bar.parentNode !== tools) tools.appendChild(bar);
+    var close = document.querySelector('.lb__close');
+    if (close && close.parentNode !== tools) tools.appendChild(close);
+    var prev = document.querySelector('.lb__prev');
+    var next = document.querySelector('.lb__next');
+    if (prev && prev.parentNode !== stage) stage.appendChild(prev);
+    if (next && next.parentNode !== stage) stage.appendChild(next);
 
-        var bar = document.querySelector('.lb__zoombar');
-        if (!bar) {
-            bar = document.createElement('div');
-            bar.className = 'lb__zoombar';
-            bar.innerHTML =
-                '<button class="lb__zbtn" type="button" data-z="out" aria-label="Уменьшить">−</button>' +
-                '<span class="lb__zlabel">100%</span>' +
-                '<button class="lb__zbtn" type="button" data-z="in" aria-label="Увеличить">+</button>' +
-                '<button class="lb__zbtn" type="button" data-z="fit" aria-label="Вписать в лист">⤢</button>';
-        }
-        var label = bar.querySelector('.lb__zlabel');
+    var scale = 1, tx = 0, ty = 0;
+    var dragging = false, sx = 0, sy = 0, ox = 0, oy = 0;
+    var pointers = {}, pointerCount = 0, pinchDist = 0, pinchMid = null;
 
-        function assemble() {
-            var head = sheet.querySelector('.lb__head');
-            if (!head) {
-                head = document.createElement('div');
-                head.className = 'lb__head';
-                sheet.insertBefore(head, sheet.firstChild);
-            }
-            var tools = head.querySelector('.lb__tools');
-            if (!tools) {
-                tools = document.createElement('div');
-                tools.className = 'lb__tools';
-                head.appendChild(tools);
-            }
-            var kind = document.querySelector('.lb__kind');
-            if (kind && kind.parentNode !== head) head.insertBefore(kind, tools);
-            if (bar.parentNode !== tools) tools.appendChild(bar);
-            var close = document.querySelector('.lb__close');
-            if (close && close.parentNode !== tools) tools.appendChild(close);
-            var prev = document.querySelector('.lb__prev');
-            var next = document.querySelector('.lb__next');
-            if (prev && prev.parentNode !== stage) stage.appendChild(prev);
-            if (next && next.parentNode !== stage) stage.appendChild(next);
-        }
-        assemble();
+    function clampPan() {
+        var mx = Math.max(0, (img.offsetWidth * scale - img.offsetWidth) / 2 + 40);
+        var my = Math.max(0, (img.offsetHeight * scale - img.offsetHeight) / 2 + 40);
+        tx = Math.min(mx, Math.max(-mx, tx));
+        ty = Math.min(my, Math.max(-my, ty));
+    }
+    function apply() {
+        img.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + scale + ')';
+        img.classList.toggle('is-zoomed', scale > 1);
+        label.textContent = Math.round(scale * 100) + '%';
+        bar.hidden = img.hidden;
+    }
+    function setScale(s) {
+        scale = Math.min(6, Math.max(1, s));
+        if (scale === 1) { tx = 0; ty = 0; }
+        clampPan();
+        apply();
+    }
+    function reset() {
+        scale = 1; tx = 0; ty = 0;
+        dragging = false; pinchDist = 0; pinchMid = null;
+        img.classList.remove('is-instant', 'is-dragging');
+        apply();
+    }
+    function list() { var a = []; for (var k in pointers) a.push(pointers[k]); return a; }
+    function dist2(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
+    function mid2(a, b) { return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; }
 
-        var scale = 1, tx = 0, ty = 0;
-        var dragging = false, sx = 0, sy = 0, ox = 0, oy = 0;
-        var pointers = {}, pointerCount = 0, pinchDist = 0, pinchMid = null;
+    bar.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-z]');
+        if (!b) return;
+        e.stopPropagation();
+        img.classList.remove('is-instant');
+        var z = b.getAttribute('data-z');
+        if (z === 'in') setScale(scale * 1.4);
+        else if (z === 'out') setScale(scale / 1.4);
+        else reset();
+    });
 
-        function clampPan() {
-            var mx = Math.max(0, (img.offsetWidth * scale - img.offsetWidth) / 2 + 40);
-            var my = Math.max(0, (img.offsetHeight * scale - img.offsetHeight) / 2 + 40);
-            tx = Math.min(mx, Math.max(-mx, tx));
-            ty = Math.min(my, Math.max(-my, ty));
-        }
-        function apply() {
-            img.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + scale + ')';
-            img.classList.toggle('is-zoomed', scale > 1);
-            label.textContent = Math.round(scale * 100) + '%';
-            bar.hidden = img.hidden;
-        }
-        function setScale(s) {
-            scale = Math.min(6, Math.max(1, s));
-            if (scale === 1) { tx = 0; ty = 0; }
-            clampPan();
-            apply();
-        }
-        function reset() {
-            scale = 1; tx = 0; ty = 0;
-            dragging = false; pinchDist = 0; pinchMid = null;
-            img.classList.remove('is-instant', 'is-dragging');
-            apply();
-        }
-        function list() { var a = []; for (var k in pointers) a.push(pointers[k]); return a; }
-        function dist2(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
-        function mid2(a, b) { return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; }
+    stage.addEventListener('wheel', function (e) {
+        if (img.hidden) return;
+        e.preventDefault();
+        e.stopPropagation();
+        img.classList.add('is-instant');
+        setScale(scale * (e.deltaY < 0 ? 1.15 : 1 / 1.15));
+    }, { passive: false });
 
-        bar.addEventListener('click', function (e) {
-            var b = e.target.closest('[data-z]');
-            if (!b) return;
-            e.stopPropagation();
-            img.classList.remove('is-instant');
-            var z = b.getAttribute('data-z');
-            if (z === 'in') setScale(scale * 1.4);
-            else if (z === 'out') setScale(scale / 1.4);
-            else reset();
-        });
+    img.addEventListener('dblclick', function (e) {
+        e.stopPropagation();
+        img.classList.remove('is-instant');
+        if (scale > 1) reset(); else setScale(2.5);
+    });
 
-        stage.addEventListener('wheel', function (e) {
-            if (img.hidden) return;
-            e.preventDefault();
-            e.stopPropagation();
+    stage.addEventListener('pointerdown', function (e) {
+        if (img.hidden || e.target.closest('.lb__zoombar') || e.target.closest('.lb__head')) return;
+        pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
+        pointerCount++;
+        if (pointerCount === 1) {
+            if (scale <= 1) return;
+            dragging = true;
+            sx = e.clientX; sy = e.clientY; ox = tx; oy = ty;
+            img.classList.add('is-dragging', 'is-instant');
+        } else if (pointerCount === 2) {
+            dragging = false;
+            img.classList.remove('is-dragging');
             img.classList.add('is-instant');
-            setScale(scale * (e.deltaY < 0 ? 1.15 : 1 / 1.15));
-        }, { passive: false });
+            var p = list();
+            pinchDist = dist2(p[0], p[1]);
+            pinchMid = mid2(p[0], p[1]);
+        }
+        if (stage.setPointerCapture) { try { stage.setPointerCapture(e.pointerId); } catch (err) {} }
+    });
 
-        img.addEventListener('dblclick', function (e) {
-            e.stopPropagation();
-            img.classList.remove('is-instant');
-            if (scale > 1) reset(); else setScale(2.5);
-        });
-
-        stage.addEventListener('pointerdown', function (e) {
-            if (img.hidden || e.target.closest('.lb__zoombar') || e.target.closest('.lb__head')) return;
-            pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
-            pointerCount++;
-            if (pointerCount === 1) {
-                if (scale <= 1) return;
-                dragging = true;
-                sx = e.clientX; sy = e.clientY; ox = tx; oy = ty;
-                img.classList.add('is-dragging', 'is-instant');
-            } else if (pointerCount === 2) {
-                dragging = false;
-                img.classList.remove('is-dragging');
-                img.classList.add('is-instant');
-                var p = list();
-                pinchDist = dist2(p[0], p[1]);
-                pinchMid = mid2(p[0], p[1]);
-            }
-            if (stage.setPointerCapture) { try { stage.setPointerCapture(e.pointerId); } catch (err) {} }
-        });
-
-        stage.addEventListener('pointermove', function (e) {
-            if (!pointers[e.pointerId]) return;
-            pointers[e.pointerId].x = e.clientX;
-            pointers[e.pointerId].y = e.clientY;
-            if (pointerCount === 2) {
-                var p = list();
-                var d = dist2(p[0], p[1]);
-                var m = mid2(p[0], p[1]);
-                if (pinchDist > 0 && pinchMid) {
-                    setScale(scale * (d / pinchDist));
-                    tx += m.x - pinchMid.x;
-                    ty += m.y - pinchMid.y;
-                    clampPan();
-                    apply();
-                }
-                pinchDist = d;
-                pinchMid = m;
-            } else if (dragging && pointerCount === 1) {
-                tx = ox + (e.clientX - sx);
-                ty = oy + (e.clientY - sy);
+    stage.addEventListener('pointermove', function (e) {
+        if (!pointers[e.pointerId]) return;
+        pointers[e.pointerId].x = e.clientX;
+        pointers[e.pointerId].y = e.clientY;
+        if (pointerCount === 2) {
+            var p = list();
+            var d = dist2(p[0], p[1]);
+            var m = mid2(p[0], p[1]);
+            if (pinchDist > 0 && pinchMid) {
+                setScale(scale * (d / pinchDist));
+                tx += m.x - pinchMid.x;
+                ty += m.y - pinchMid.y;
                 clampPan();
                 apply();
             }
-        });
-
-        function release(e) {
-            if (!pointers[e.pointerId]) return;
-            delete pointers[e.pointerId];
-            pointerCount = Math.max(0, pointerCount - 1);
-            if (pointerCount < 2) { pinchDist = 0; pinchMid = null; }
-            if (pointerCount === 1) {
-                var p = list()[0];
-                dragging = scale > 1;
-                sx = p.x; sy = p.y; ox = tx; oy = ty;
-            }
-            if (pointerCount === 0) {
-                dragging = false;
-                img.classList.remove('is-dragging');
-            }
+            pinchDist = d;
+            pinchMid = m;
+        } else if (dragging && pointerCount === 1) {
+            tx = ox + (e.clientX - sx);
+            ty = oy + (e.clientY - sy);
+            clampPan();
+            apply();
         }
-        stage.addEventListener('pointerup', release);
-        stage.addEventListener('pointercancel', release);
+    });
 
-        function guard(e) { if (scale > 1 || pointerCount > 1) e.stopPropagation(); }
-        img.addEventListener('touchstart', guard, { capture: true, passive: true });
-        img.addEventListener('touchend', guard, { capture: true, passive: true });
-
-        ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (t) {
-            stage.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false });
-        });
-
-        document.addEventListener('keydown', function (e) {
-            if (overlay.hidden || img.hidden) return;
-            if (e.key === '+' || e.key === '=') { img.classList.remove('is-instant'); setScale(scale * 1.4); }
-            else if (e.key === '-' || e.key === '_') { img.classList.remove('is-instant'); setScale(scale / 1.4); }
-            else if (e.key === '0') reset();
-        });
-
-        new MutationObserver(function () { assemble(); reset(); }).observe(overlay, { attributes: true, attributeFilter: ['hidden'] });
-        new MutationObserver(reset).observe(img, { attributes: true, attributeFilter: ['src', 'hidden'] });
-
-        apply();
+    function release(e) {
+        if (!pointers[e.pointerId]) return;
+        delete pointers[e.pointerId];
+        pointerCount = Math.max(0, pointerCount - 1);
+        if (pointerCount < 2) { pinchDist = 0; pinchMid = null; }
+        if (pointerCount === 1) {
+            var p = list()[0];
+            dragging = scale > 1;
+            sx = p.x; sy = p.y; ox = tx; oy = ty;
+        }
+        if (pointerCount === 0) {
+            dragging = false;
+            img.classList.remove('is-dragging');
+        }
     }
-    boot();
+    stage.addEventListener('pointerup', release);
+    stage.addEventListener('pointercancel', release);
+
+    function guard(e) { if (scale > 1 || pointerCount > 1) e.stopPropagation(); }
+    img.addEventListener('touchstart', guard, { capture: true, passive: true });
+    img.addEventListener('touchend', guard, { capture: true, passive: true });
+
+    ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (t) {
+        stage.addEventListener(t, function (e) { e.preventDefault(); }, { passive: false });
+    });
+
+    document.addEventListener('keydown', function (e) {
+        if (overlay.hidden || img.hidden) return;
+        if (e.key === '+' || e.key === '=') { img.classList.remove('is-instant'); setScale(scale * 1.4); }
+        else if (e.key === '-' || e.key === '_') { img.classList.remove('is-instant'); setScale(scale / 1.4); }
+        else if (e.key === '0') reset();
+    });
+
+    new MutationObserver(reset).observe(img, { attributes: true, attributeFilter: ['src', 'hidden'] });
+
+    apply();
 })();
+
 
 
 
