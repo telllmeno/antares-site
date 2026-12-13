@@ -772,3 +772,34 @@ if (scrollIndicator) {
         process(e.target);
     }, true);
 })();
+// ===== ЦЕЛИ ЯНДЕКС.МЕТРИКИ =====
+(function () {
+    'use strict';
+    var YM_ID = 115059386;
+
+    function goal(id) {
+        if (!YM_ID || typeof window.ym !== 'function') return;
+        try { window.ym(YM_ID, 'reachGoal', id); } catch (e) {}
+    }
+
+    var status = document.getElementById('contactStatus');
+    if (status) {
+        new MutationObserver(function () {
+            if (/Заявка отправлена/.test(status.textContent)) goal('form_sent');
+        }).observe(status, { childList: true, characterData: true, subtree: true });
+    }
+
+    var lb = document.querySelector('.lb');
+    if (lb) {
+        new MutationObserver(function () {
+            if (!lb.hidden) goal('portfolio_open');
+        }).observe(lb, { attributes: true, attributeFilter: ['hidden'] });
+    }
+
+    document.addEventListener('click', function (e) {
+        var t = e.target;
+        if (!t || !t.closest) return;
+        if (t.closest('[data-vk-action], a.portfolio-video[href*="vk"]')) goal('vk_video');
+        else if (t.closest('a[href*="portfolio.html"]')) goal('to_portfolio');
+    }, true);
+})();
