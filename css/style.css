@@ -2264,6 +2264,7 @@ body { overflow-x: hidden; }
     .doc-stamp-cell strong { color: #000000 !important; }
     .doc-note { background: #fff7ed !important; }
 }
+
 /* ===== 404: ОТСУТСТВУЮЩИЙ ЛИСТ ===== */
 .err-body {
     background:
