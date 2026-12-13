@@ -422,15 +422,19 @@ if (scrollIndicator) {
     }, { passive: true });
 })();
 
-// ===== ЗУМ, ПАНОРАМА И PINCH В ПРОСМОТРЕ =====
+// ===== ПАНЕЛЬ УПРАВЛЕНИЯ ПРОСМОТРОМ: ЗУМ, PINCH, СБОРКА =====
 (function () {
     'use strict';
+    if (window.__lbControlsV2) return;
+    window.__lbControlsV2 = true;
+
     var overlay = document.querySelector('.lb');
+    var sheet = document.querySelector('.lb__sheet');
     var stage = document.querySelector('.lb__stage');
     var img = document.querySelector('.lb__img');
-    if (!overlay || !stage || !img) return;
+    if (!overlay || !sheet || !stage || !img) return;
 
-    var bar = stage.querySelector('.lb__zoombar');
+    var bar = document.querySelector('.lb__zoombar');
     if (!bar) {
         bar = document.createElement('div');
         bar.className = 'lb__zoombar';
@@ -439,9 +443,30 @@ if (scrollIndicator) {
             '<span class="lb__zlabel">100%</span>' +
             '<button class="lb__zbtn" type="button" data-z="in" aria-label="Увеличить">+</button>' +
             '<button class="lb__zbtn" type="button" data-z="fit" aria-label="Вписать в лист">⤢</button>';
-        stage.appendChild(bar);
     }
     var label = bar.querySelector('.lb__zlabel');
+
+    var head = sheet.querySelector('.lb__head');
+    if (!head) {
+        head = document.createElement('div');
+        head.className = 'lb__head';
+        sheet.insertBefore(head, sheet.firstChild);
+    }
+    var tools = head.querySelector('.lb__tools');
+    if (!tools) {
+        tools = document.createElement('div');
+        tools.className = 'lb__tools';
+        head.appendChild(tools);
+    }
+    var kind = document.querySelector('.lb__kind');
+    if (kind && kind.parentNode !== head) head.insertBefore(kind, tools);
+    if (bar.parentNode !== tools) tools.appendChild(bar);
+    var close = document.querySelector('.lb__close');
+    if (close && close.parentNode !== tools) tools.appendChild(close);
+    var prev = document.querySelector('.lb__prev');
+    var next = document.querySelector('.lb__next');
+    if (prev && prev.parentNode !== stage) stage.appendChild(prev);
+    if (next && next.parentNode !== stage) stage.appendChild(next);
 
     var scale = 1, tx = 0, ty = 0;
     var dragging = false, sx = 0, sy = 0, ox = 0, oy = 0;
@@ -453,29 +478,24 @@ if (scrollIndicator) {
         tx = Math.min(mx, Math.max(-mx, tx));
         ty = Math.min(my, Math.max(-my, ty));
     }
-
     function apply() {
         img.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + scale + ')';
         img.classList.toggle('is-zoomed', scale > 1);
         label.textContent = Math.round(scale * 100) + '%';
         bar.hidden = img.hidden;
     }
-
     function setScale(s) {
         scale = Math.min(6, Math.max(1, s));
         if (scale === 1) { tx = 0; ty = 0; }
         clampPan();
         apply();
     }
-
     function reset() {
         scale = 1; tx = 0; ty = 0;
-        dragging = false;
-        pinchDist = 0; pinchMid = null;
+        dragging = false; pinchDist = 0; pinchMid = null;
         img.classList.remove('is-instant', 'is-dragging');
         apply();
     }
-
     function list() { var a = []; for (var k in pointers) a.push(pointers[k]); return a; }
     function dist2(a, b) { return Math.hypot(a.x - b.x, a.y - b.y); }
     function mid2(a, b) { return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; }
@@ -506,7 +526,7 @@ if (scrollIndicator) {
     });
 
     stage.addEventListener('pointerdown', function (e) {
-        if (img.hidden || e.target.closest('.lb__zoombar')) return;
+        if (img.hidden || e.target.closest('.lb__zoombar') || e.target.closest('.lb__head')) return;
         pointers[e.pointerId] = { x: e.clientX, y: e.clientY };
         pointerCount++;
         if (pointerCount === 1) {
@@ -590,30 +610,6 @@ if (scrollIndicator) {
 
 
 
-// ===== СБОРКА ПАНЕЛИ УПРАВЛЕНИЯ ПРОСМОТРА =====
-(function () {
-    'use strict';
-    var sheet = document.querySelector('.lb__sheet');
-    var stage = document.querySelector('.lb__stage');
-    var kind = document.querySelector('.lb__kind');
-    var zoom = document.querySelector('.lb__zoombar');
-    var close = document.querySelector('.lb__close');
-    var prev = document.querySelector('.lb__prev');
-    var next = document.querySelector('.lb__next');
-    if (!sheet || !stage || !close || !prev || !next) return;
-
-    var head = document.createElement('div');
-    head.className = 'lb__head';
-    var tools = document.createElement('div');
-    tools.className = 'lb__tools';
-    sheet.insertBefore(head, sheet.firstChild);
-    if (kind) head.appendChild(kind);
-    head.appendChild(tools);
-    if (zoom) tools.appendChild(zoom);
-    tools.appendChild(close);
-    stage.appendChild(prev);
-    stage.appendChild(next);
-})();
 
 // ===== ПОДПИСЬ ПРОСМОТРА: ВИДЕО И СПЕЦИФИКАЦИЯ =====
 (function () {
