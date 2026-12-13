@@ -2401,3 +2401,32 @@ body { overflow-x: hidden; }
 @media (prefers-reduced-motion: reduce) {
     .err-body, .err-gear, .err-digit-zero, .err-drawing, .err-text { animation: none !important; }
 }
+
+
+/* ===== МОБИЛЬНЫЕ ПРАВКИ: ДОКУМЕНТ, 404, ШАПКИ ===== */
+html, body { overflow-x: clip; }
+
+@media (max-width: 860px) {
+    .doc-top-inner { flex-direction: column; align-items: stretch; gap: 10px; padding: 10px 0; }
+    .doc-nav { justify-content: flex-start; gap: 16px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: thin; }
+    .doc-nav a { font-size: 11px; letter-spacing: 1.5px; white-space: nowrap; }
+    .doc-nav-cta { padding: 7px 12px; }
+    .doc-brand img { width: 32px; height: 32px; }
+    .doc-layout { padding: 28px 16px 56px; gap: 26px; }
+    .doc-head h1 { font-size: clamp(28px, 8vw, 40px); }
+    .doc-section h2 { font-size: 20px; gap: 12px; }
+    .doc-table td:first-child { white-space: normal; }
+    .doc-rail-actions { flex-direction: column; }
+    .err-main { padding: 36px 0 56px; }
+    .err-drawing { padding: 30px 18px 24px; }
+    .err-gear { top: -20px; right: -8px; width: 64px; height: 64px; }
+    .err-actions .btn, .err-actions .err-btn-ghost { width: 100%; justify-content: center; }
+    .err-hints a { font-size: 13px; }
+}
+
+@media (max-width: 480px) {
+    .doc-stamp { grid-template-columns: 1fr; }
+    .doc-stamp-cell { border-right: 0; border-top: 1px solid #2a2f36; }
+    .doc-stamp-cell:first-child { border-top: 0; }
+    .doc-head-meta { gap: 8px 16px; }
+}
