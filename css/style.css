@@ -2025,3 +2025,29 @@ body { overflow-x: hidden; }
 }
 .form-status.ok { color: #4ade80; }
 .form-status.err { color: #f87171; }
+
+/* ===== ПОДПИСЬ И СТАТУС ФОРМЫ ===== */
+.form-note {
+    margin: 12px 0 0;
+    font-size: 12px;
+    line-height: 1.5;
+    text-align: center;
+    color: #6b7280;
+}
+.form-note a {
+    color: #c0c0c0;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    transition: color .2s;
+}
+.form-note a:hover { color: #f97316; }
+
+.form-status {
+    min-height: 20px;
+    margin: 10px 0 0;
+    font-size: 14px;
+    text-align: center;
+    transition: color .2s;
+}
+.form-status.ok { color: #4ade80; }
+.form-status.err { color: #f87171; }
