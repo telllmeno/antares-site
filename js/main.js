@@ -803,3 +803,16 @@ if (scrollIndicator) {
         else if (t.closest('a[href*="portfolio.html"]')) goal('to_portfolio');
     }, true);
 })();
+
+
+// ===== ПРОИЗВОДИТЕЛЬНОСТЬ: ЛЕНИВАЯ ЗАГРУЗКА ФОТО =====
+(function () {
+    'use strict';
+    var imgs = document.querySelectorAll('img');
+    for (var i = 0; i < imgs.length; i++) {
+        var im = imgs[i];
+        if (im.closest('.hero') || im.closest('.doc-top') || im.closest('.err-drawing')) continue;
+        if (!im.hasAttribute('loading')) im.setAttribute('loading', 'lazy');
+        if (!im.hasAttribute('decoding')) im.setAttribute('decoding', 'async');
+    }
+})();
