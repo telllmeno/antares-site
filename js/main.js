@@ -804,7 +804,6 @@ if (scrollIndicator) {
     }, true);
 })();
 
-
 // ===== ПРОИЗВОДИТЕЛЬНОСТЬ: ЛЕНИВАЯ ЗАГРУЗКА ФОТО =====
 (function () {
     'use strict';
