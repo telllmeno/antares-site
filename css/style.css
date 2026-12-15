@@ -2525,3 +2525,18 @@ html, body {
 .doc-layout, .doc-sheet, .doc-table-wrap {
     max-width: 100%;
 }
+
+/* ===== КОНТАКТЫ: ТЕЛЕФОН ===== */
+.contact-text a[href^="tel:"] {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: .5px;
+    text-decoration: none;
+    transition: color .2s, text-shadow .2s;
+}
+.contact-text a[href^="tel:"]:hover {
+    text-shadow: 0 0 14px rgba(249, 115, 22, .45);
+}
+@media (max-width: 640px) {
+    .contact-text a[href^="tel:"] { font-size: 16px; }
+}
